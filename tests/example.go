@@ -9,6 +9,11 @@ import (
 var Queries = sqlxkit.NewRegistry()
 
 var (
+	qAllUser = Queries.All[User]("AllUser", `
+		SELECT * FROM users`,
+		sqlxkit.NoArg,
+	)
+
 	qCreateUser = Queries.One[User]("CreateUser", `
 		INSERT INTO users (id, email, name, created_at)
 		VALUES (:id, :email, :name, :created_at)

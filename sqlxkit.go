@@ -14,6 +14,10 @@ type Registry struct {
 	cases []explainCase
 }
 
+var (
+	NoArg = struct{}{}
+)
+
 func NewRegistry() *Registry { return &Registry{} }
 
 type explainCase struct {
@@ -65,9 +69,11 @@ func (r *Registry) BuildAll[R, A any](name string, build func(A) string, first A
 		if err != nil {
 			return nil, err
 		}
-		var dest []R
-		err = sqlx.SelectContext(ctx, ext, &dest, q, args...)
-		return dest, err
+		dest := make([]R, 0)
+		if err = sqlx.SelectContext(ctx, ext, &dest, q, args...); err != nil {
+			return nil, err
+		}
+		return dest, nil
 	}
 }
 
@@ -88,7 +94,7 @@ func (r *Registry) BuildExec[A any](name string, build func(A) string, first A, 
 
 func Bind(ext sqlx.ExtContext, query string, arg any) (string, []any, error) {
 	if arg == nil {
-		return ext.Rebind(query), nil, nil
+		arg = NoArg
 	}
 	q, args, err := sqlx.Named(query, arg)
 	if err != nil {
