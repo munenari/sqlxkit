@@ -3,6 +3,7 @@ package sqlxkit_test
 import (
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/munenari/sqlxkit"
 )
 
@@ -15,15 +16,22 @@ var (
 	)
 
 	qCreateUser = Queries.One[User]("CreateUser", `
-		INSERT INTO users (id, email, name, created_at)
-		VALUES (:id, :email, :name, :created_at)
-		RETURNING id, email, name, created_at`,
-		User{ID: "u-dummy", Email: "dummy@example.com", Name: "Dummy", CreatedAt: 1},
+		INSERT INTO users (id, email, name, created_at, ref_id)
+		VALUES (:id, :email, :name, :created_at, :ref_id)
+		RETURNING id, email, name, created_at, ref_id`,
+		User{ID: "u-dummy", Email: "dummy@example.com", Name: "Dummy", CreatedAt: 1, RefID: nil},
+		User{ID: "u-dummy", Email: "dummy@example.com", Name: "Dummy", CreatedAt: 1, RefID: new(uuid.New())},
 	)
 
 	qFindUserByEmail = Queries.One[User]("FindUserByEmail",
-		`SELECT id, email, name, created_at FROM users WHERE email = :email`,
+		`SELECT id, email, name, created_at, ref_id FROM users WHERE email = :email`,
 		emailArg{Email: "dummy@example.com"},
+	)
+
+	qFindUserByRefID = Queries.One[User]("FindUserByRefID",
+		`SELECT id, email, name, created_at, ref_id FROM users WHERE ref_id = :ref_id`,
+		refIDArg{RefID: nil},
+		refIDArg{RefID: new(uuid.New())},
 	)
 
 	qSearchUsers = Queries.BuildAll[User]("SearchUsers",
@@ -53,7 +61,7 @@ var (
 				limit = "LIMIT :limit"
 			}
 			return strings.Join([]string{
-				"SELECT id, email, name, created_at",
+				"SELECT id, email, name, created_at, ref_id",
 				"FROM users",
 				where,
 				orderBy,

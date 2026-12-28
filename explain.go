@@ -27,11 +27,20 @@ func (r *Registry) ExplainAll(ctx context.Context, ext sqlx.ExtContext) []Explai
 			results = append(results, ExplainResult{Name: tc.name, ReboundSQL: rawSQL, Err: fmt.Errorf("bind: %w", err)})
 			continue
 		}
-		rows, err := ext.QueryContext(ctx, "EXPLAIN "+rebound, args...)
+		rows, err := ext.QueryContext(ctx, explainPrefix(ext.DriverName())+rebound, args...)
 		if err == nil {
 			_ = rows.Close()
 		}
 		results = append(results, ExplainResult{Name: tc.name, ReboundSQL: rebound, Args: args, Err: err})
 	}
 	return results
+}
+
+func explainPrefix(driverName string) string {
+	switch driverName {
+	case "sqlite", "sqlite3":
+		return "EXPLAIN QUERY PLAN "
+	default:
+		return "EXPLAIN "
+	}
 }

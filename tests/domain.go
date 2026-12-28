@@ -1,10 +1,13 @@
 package sqlxkit_test
 
+import "github.com/google/uuid"
+
 type User struct {
-	ID        string `db:"id"`
-	Email     string `db:"email"`
-	Name      string `db:"name"`
-	CreatedAt int64  `db:"created_at"`
+	ID        string     `db:"id"`
+	Email     string     `db:"email"`
+	Name      string     `db:"name"`
+	CreatedAt int64      `db:"created_at"`
+	RefID     *uuid.UUID `db:"ref_id"`
 }
 
 type AuthCode struct {
@@ -15,6 +18,10 @@ type AuthCode struct {
 
 type emailArg struct {
 	Email string `db:"email"`
+}
+
+type refIDArg struct {
+	RefID *uuid.UUID `db:"ref_id"`
 }
 
 type codeNowArg struct {

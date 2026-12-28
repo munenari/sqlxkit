@@ -3,7 +3,9 @@ package sqlxkit
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"fmt"
+	"reflect"
 	"sync"
 
 	"github.com/jmoiron/sqlx"
@@ -41,8 +43,8 @@ func (r *Registry) addCases[A any](name string, build func(A) string, first A, r
 	}
 }
 
-func (r *Registry) One[R, A any](name, sqlStr string, sample A) func(context.Context, sqlx.ExtContext, A) (R, error) {
-	return r.BuildOne[R](name, func(A) string { return sqlStr }, sample)
+func (r *Registry) One[R, A any](name, sqlStr string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) (R, error) {
+	return r.BuildOne[R](name, func(A) string { return sqlStr }, first, rest...)
 }
 
 func (r *Registry) BuildOne[R, A any](name string, build func(A) string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) (R, error) {
@@ -58,8 +60,8 @@ func (r *Registry) BuildOne[R, A any](name string, build func(A) string, first A
 	}
 }
 
-func (r *Registry) All[R, A any](name, sqlStr string, sample A) func(context.Context, sqlx.ExtContext, A) ([]R, error) {
-	return r.BuildAll[R](name, func(A) string { return sqlStr }, sample)
+func (r *Registry) All[R, A any](name, sqlStr string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) ([]R, error) {
+	return r.BuildAll[R](name, func(A) string { return sqlStr }, first, rest...)
 }
 
 func (r *Registry) BuildAll[R, A any](name string, build func(A) string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) ([]R, error) {
@@ -77,8 +79,8 @@ func (r *Registry) BuildAll[R, A any](name string, build func(A) string, first A
 	}
 }
 
-func (r *Registry) Exec[A any](name, sqlStr string, sample A) func(context.Context, sqlx.ExtContext, A) (sql.Result, error) {
-	return r.BuildExec(name, func(A) string { return sqlStr }, sample)
+func (r *Registry) Exec[A any](name, sqlStr string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) (sql.Result, error) {
+	return r.BuildExec(name, func(A) string { return sqlStr }, first, rest...)
 }
 
 func (r *Registry) BuildExec[A any](name string, build func(A) string, first A, rest ...A) func(context.Context, sqlx.ExtContext, A) (sql.Result, error) {
@@ -101,6 +103,7 @@ func Bind(ext sqlx.ExtContext, query string, arg any) (string, []any, error) {
 		return "", nil, err
 	}
 	if len(args) > 0 {
+		normalizeNilValuers(args)
 		q, args, err = sqlx.In(q, args...)
 		if err != nil {
 			return "", nil, err
@@ -120,4 +123,18 @@ func Transaction(ctx context.Context, db *sqlx.DB, opts *sql.TxOptions, fn func(
 		return err
 	}
 	return tx.Commit()
+}
+
+var valuerType = reflect.TypeFor[driver.Valuer]()
+
+func normalizeNilValuers(args []any) {
+	for i, arg := range args {
+		if arg == nil {
+			continue
+		}
+		rv := reflect.ValueOf(arg)
+		if rv.Kind() == reflect.Pointer && rv.IsNil() && rv.Type().Elem().Implements(valuerType) {
+			args[i] = nil
+		}
+	}
 }

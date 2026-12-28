@@ -2,7 +2,8 @@ CREATE TABLE users (
 	id TEXT PRIMARY KEY,
 	email TEXT UNIQUE NOT NULL,
 	name TEXT NOT NULL,
-	created_at BIGINT NOT NULL
+	created_at BIGINT NOT NULL,
+	ref_id UUID
 );
 
 CREATE TABLE auth_codes (
